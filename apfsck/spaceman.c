@@ -533,7 +533,8 @@ static void check_alloc_zone_sanity(u64 start, u64 end)
 		report("Allocation zone", "start isn't multiple of block size.");
 	if (end & (sb->s_blocksize - 1))
 		report("Allocation zone", "end isn't multiple of block size.");
-	if (start >= end)
+	/* Zones seem to remain as 0..0 until an actual allocation happens */
+	if (end && start >= end)
 		report("Allocation zone", "invalid range.");
 }
 
