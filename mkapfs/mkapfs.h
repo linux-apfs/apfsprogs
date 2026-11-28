@@ -23,6 +23,9 @@ struct parameters {
 	char		*fusion_uuid;	/* Fusion drive UUID in standard format */
 	bool		case_sensitive;	/* Is the filesystem case-sensitive? */
 	bool		norm_sensitive;	/* Is it normalization-sensitive? */
+	char		*owner;		/* Owner of the special dirs, as uid:gid */
+	u32		uid;		/* User id of the special directories */
+	u32		gid;		/* Group id of the special directories */
 };
 
 /* Declarations for global variables */

@@ -153,9 +153,9 @@ static int make_special_inode_val(u64 ino, char *name,
 	val->default_protection_class =
 				cpu_to_le32(APFS_PROTECTION_CLASS_DIR_NONE);
 
-	/* TODO: allow the user to override these fields */
-	val->owner = cpu_to_le32(geteuid());
-	val->group = cpu_to_le32(getegid());
+	val->owner = cpu_to_le32(param->uid);
+	val->group = cpu_to_le32(param->gid);
+	/* TODO: allow the user to override the mode */
 	val->mode = cpu_to_le16(0755 | S_IFDIR);
 	val->internal_flags = cpu_to_le64(APFS_INODE_NO_RSRC_FORK);
 

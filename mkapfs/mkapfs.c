@@ -2,6 +2,7 @@
  * Copyright (C) 2019 Ernesto A. Fernández <ernesto.mnd.fernandez@gmail.com>
  */
 
+#include <ctype.h>
 #include <linux/fs.h>
 #include <stdarg.h>
 #include <sys/ioctl.h>
@@ -27,7 +28,8 @@ static char *progname;
 static void usage(void)
 {
 	fprintf(stderr,
-		"usage: %s [-L label] [-U UUID] [-u UUID] [-F tier2] [-B tier2-blocks] [-sv] "
+		"usage: %s [-L label] [-U UUID] [-u UUID] [-F tier2] [-B tier2-blocks] "
+		"[-R uid:gid] [-sv] "
 		"device [blocks]\n",
 		progname);
 	exit(EXIT_FAILURE);
@@ -135,6 +137,50 @@ static char *get_random_uuid(void)
 }
 
 /**
+ * parse_id - Parse a decimal user or group id
+ * @str:	string to parse
+ * @end:	on return, the first character after the number
+ *
+ * Exits with an error message if @str doesn't start with a valid id.
+ */
+static u32 parse_id(char *str, char **end)
+{
+	u64 id = 0;
+
+	if (!isdigit((unsigned char)*str))
+		fatal("owner must be given as uid:gid");
+	while (isdigit((unsigned char)*str)) {
+		id = id * 10 + *str++ - '0';
+		if (id > UINT32_MAX)
+			fatal("owner id is out of range");
+	}
+	*end = str;
+	return id;
+}
+
+/**
+ * set_owner - Set the owner of the special directories
+ *
+ * Uses the uid:gid pair given by the user, or else the effective ids.
+ */
+static void set_owner(void)
+{
+	char *end;
+
+	if (!param->owner) {
+		param->uid = geteuid();
+		param->gid = getegid();
+		return;
+	}
+	param->uid = parse_id(param->owner, &end);
+	if (*end != ':')
+		fatal("owner must be given as uid:gid");
+	param->gid = parse_id(end + 1, &end);
+	if (*end)
+		fatal("owner must be given as uid:gid");
+}
+
+/**
  * complete_parameters - Set all uninitialized parameters to their defaults
  *
  * Also runs any needed checks on the parameters provided by the user.
@@ -165,6 +211,8 @@ static void complete_parameters(void)
 		fatal("tier 2 is too small");
 	}
 
+	set_owner();
+
 	/* Every volume must have a label; use the same default as Apple */
 	if (!param->label || !*param->label)
 		param->label = "untitled";
@@ -191,7 +239,7 @@ int main(int argc, char *argv[])
 		system_error();
 
 	while (1) {
-		int opt = getopt(argc, argv, "L:U:u:szvF:B:");
+		int opt = getopt(argc, argv, "L:U:u:szvF:B:R:");
 
 		if (opt == -1)
 			break;
@@ -222,6 +270,9 @@ int main(int argc, char *argv[])
 		case 'B':
 			/* TODO: reject malformed numbers */
 			param->tier2_blkcnt = atoll(optarg);
+			break;
+		case 'R':
+			param->owner = optarg;
 			break;
 		default:
 			usage();
